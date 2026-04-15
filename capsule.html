@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronobox — Digital Time Capsule</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1209;
+    --parchment: #faf6ef;
+    --parchment-2: #f2ebe0;
+    --parchment-3: #e8dfd0;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --gold-pale: #f5e9c8;
+    --rust: #8b3a1e;
+    --teal: #1a5c52;
+    --teal-light: #e0f0ed;
+    --muted: #7a6a55;
+    --border: rgba(26,18,9,0.12);
+    --border-strong: rgba(26,18,9,0.25);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--parchment);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem;
+    background: rgba(250,246,239,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .logo span { color: var(--gold); }
+  nav .nav-links { display: flex; gap: 1rem; }
+  nav button {
+    background: none; border: 1px solid var(--border-strong);
+    padding: 0.45rem 1.1rem; border-radius: 2rem;
+    font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+    color: var(--ink); cursor: pointer; transition: all 0.2s;
+  }
+  nav button:hover { background: var(--parchment-2); }
+  nav button.primary {
+    background: var(--ink); color: var(--parchment); border-color: var(--ink);
+  }
+  nav button.primary:hover { background: #2d2110; }
+
+  /* HERO */
+  .hero {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+    max-width: 800px; margin: 0 auto;
+  }
+  .hero-eyebrow {
+    font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 1.2rem; font-weight: 500;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    line-height: 1.15;
+    margin-bottom: 1.2rem;
+    color: var(--ink);
+  }
+  .hero h1 em { font-style: italic; color: var(--gold); }
+  .hero p {
+    font-size: 1.05rem; color: var(--muted); line-height: 1.7;
+    max-width: 520px; margin: 0 auto 2.5rem;
+  }
+  .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: var(--ink); color: var(--parchment);
+    padding: 0.85rem 2rem; border-radius: 2rem;
+    font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    border: none; transition: all 0.2s; text-decoration: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary:hover { background: #2d2110; transform: translateY(-1px); }
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: transparent; color: var(--ink);
+    padding: 0.85rem 2rem; border-radius: 2rem;
+    font-size: 0.95rem; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--border-strong); transition: all 0.2s;
+    text-decoration: none; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-secondary:hover { background: var(--parchment-2); }
+
+  /* DECORATIVE WAX SEAL */
+  .wax-seal {
+    width: 80px; height: 80px; margin: 0 auto 2rem;
+    background: var(--rust);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem; color: rgba(255,255,255,0.9);
+    box-shadow: 0 4px 0 #5c2512, inset 0 2px 4px rgba(0,0,0,0.2);
+    position: relative;
+  }
+  .wax-seal::after {
+    content: '';
+    position: absolute; inset: -6px;
+    border: 2px dashed rgba(139,58,30,0.3);
+    border-radius: 50%;
+  }
+
+  /* SECTION */
+  section {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto;
+    padding: 3rem 2rem;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem; margin-bottom: 0.5rem;
+  }
+  .section-sub { color: var(--muted); margin-bottom: 2rem; font-size: 0.95rem; }
+  .divider {
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+    margin: 0.75rem 0 2rem;
+  }
+
+  /* FEATURES */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+  .feature-card {
+    background: var(--parchment-2);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.75rem;
+    transition: transform 0.2s;
+  }
+  .feature-card:hover { transform: translateY(-3px); }
+  .feature-icon {
+    width: 44px; height: 44px;
+    background: var(--gold-pale);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1rem; font-size: 1.3rem;
+  }
+  .feature-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem; margin-bottom: 0.5rem;
+  }
+  .feature-card p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+  /* CAPSULE FORM */
+  .form-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(26,18,9,0.08);
+  }
+  .form-header {
+    background: var(--ink);
+    padding: 2rem;
+    color: var(--parchment);
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .form-header-seal {
+    width: 52px; height: 52px;
+    background: var(--rust);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif; font-size: 1.4rem;
+    color: white; flex-shrink: 0;
+  }
+  .form-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; margin-bottom: 0.2rem;
+  }
+  .form-header p { font-size: 0.88rem; opacity: 0.7; }
+  .form-body { padding: 2rem; }
+  .form-step {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .form-step.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:none; } }
+
+  .step-indicator {
+    display: flex; gap: 0.5rem; align-items: center;
+    margin-bottom: 2rem;
+  }
+  .step-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 500;
+    background: var(--parchment-2); color: var(--muted);
+    border: 1px solid var(--border); flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step-dot.active { background: var(--ink); color: white; border-color: var(--ink); }
+  .step-dot.done { background: var(--teal); color: white; border-color: var(--teal); }
+  .step-line { flex: 1; height: 1px; background: var(--border); }
+  .step-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+
+  label {
+    display: block;
+    font-size: 0.85rem; font-weight: 500;
+    color: var(--ink); margin-bottom: 0.4rem;
+    margin-top: 1.25rem;
+  }
+  label:first-child { margin-top: 0; }
+  input[type="text"], input[type="email"], input[type="date"],
+  input[type="time"], input[type="datetime-local"], textarea, select {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 0.6rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    background: var(--parchment);
+    color: var(--ink);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(184,134,11,0.12);
+  }
+  textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 520px) { .input-row { grid-template-columns: 1fr; } }
+
+  /* FILE DROP ZONE */
+  .drop-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: 0.75rem;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    background: var(--parchment);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.4rem;
+  }
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--gold);
+    background: var(--gold-pale);
+  }
+  .drop-zone-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .drop-zone p { color: var(--muted); font-size: 0.9rem; }
+  .drop-zone strong { color: var(--ink); }
+  .file-list {
+    margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;
+  }
+  .file-chip {
+    display: flex; align-items: center; gap: 0.4rem;
+    background: var(--parchment-2); border: 1px solid var(--border);
+    border-radius: 2rem; padding: 0.3rem 0.75rem;
+    font-size: 0.82rem; color: var(--ink);
+  }
+  .file-chip-remove {
+    cursor: pointer; color: var(--muted); font-size: 1rem;
+    line-height: 1; background: none; border: none;
+    padding: 0; margin-left: 0.1rem;
+  }
+  .file-chip-remove:hover { color: var(--rust); }
+
+  /* REMINDER OPTIONS */
+  .reminder-options {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem; margin-top: 0.5rem;
+  }
+  .reminder-opt {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.35rem; padding: 1rem 0.75rem;
+    border: 1px solid var(--border); border-radius: 0.75rem;
+    cursor: pointer; background: var(--parchment);
+    transition: all 0.2s; text-align: center;
+  }
+  .reminder-opt input { display: none; }
+  .reminder-opt span { font-size: 1.3rem; }
+  .reminder-opt p { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+  .reminder-opt.selected {
+    border-color: var(--gold); background: var(--gold-pale);
+  }
+  .reminder-opt.selected p { color: var(--gold); }
+
+  /* RECIPIENT TAGS */
+  .tag-input-wrap {
+    display: flex; gap: 0.5rem; margin-top: 0.4rem;
+  }
+  .tag-input-wrap input { flex: 1; }
+  .tag-input-wrap button {
+    padding: 0.7rem 1rem;
+    background: var(--ink); color: white;
+    border: none; border-radius: 0.6rem;
+    cursor: pointer; font-size: 0.9rem; white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tags-list {
+    display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem;
+  }
+  .tag {
+    display: flex; align-items: center; gap: 0.35rem;
+    background: var(--teal-light); color: var(--teal);
+    border: 1px solid rgba(26,92,82,0.2);
+    border-radius: 2rem; padding: 0.3rem 0.8rem;
+    font-size: 0.82rem;
+  }
+  .tag button {
+    background: none; border: none; color: var(--teal);
+    cursor: pointer; font-size: 1rem; padding: 0; line-height: 1;
+  }
+
+  /* FORM NAV */
+  .form-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 2rem; padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .form-nav button {
+    display: flex; align-items: center; gap: 0.4rem;
+    padding: 0.75rem 1.5rem; border-radius: 2rem;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    font-weight: 500; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-back { background: none; border: 1px solid var(--border-strong); color: var(--muted); }
+  .btn-back:hover { color: var(--ink); border-color: var(--ink); }
+  .btn-next { background: var(--ink); color: white; border: none; }
+  .btn-next:hover { background: #2d2110; }
+  .btn-seal { background: var(--rust); color: white; border: none; }
+  .btn-seal:hover { background: #6e2d14; }
+
+  /* CAPSULE PREVIEW */
+  .preview-card {
+    background: var(--parchment-2);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.5rem;
+  }
+  .preview-row {
+    display: flex; justify-content: space-between;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  .preview-row:last-child { border-bottom: none; }
+  .preview-row span:first-child { color: var(--muted); }
+  .preview-row span:last-child { font-weight: 500; max-width: 60%; text-align: right; }
+  .preview-message {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    font-size: 0.9rem; color: var(--muted); line-height: 1.6;
+    font-style: italic;
+    max-height: 100px; overflow-y: auto;
+  }
+
+  /* CAPSULES LIST */
+  .capsules-grid { display: grid; gap: 1rem; }
+  .capsule-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    display: flex; align-items: center; gap: 1.25rem;
+    transition: box-shadow 0.2s;
+  }
+  .capsule-card:hover { box-shadow: 0 4px 20px rgba(26,18,9,0.08); }
+  .capsule-icon {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; flex-shrink: 0;
+  }
+  .capsule-icon.locked { background: var(--gold-pale); }
+  .capsule-icon.open { background: var(--teal-light); }
+  .capsule-info { flex: 1; }
+  .capsule-info h3 { font-weight: 500; margin-bottom: 0.2rem; }
+  .capsule-info .meta { font-size: 0.82rem; color: var(--muted); }
+  .capsule-status {
+    font-size: 0.78rem; font-weight: 500;
+    padding: 0.3rem 0.8rem; border-radius: 2rem;
+  }
+  .status-locked { background: var(--gold-pale); color: var(--gold); }
+  .status-open { background: var(--teal-light); color: var(--teal); }
+  .status-soon { background: #fdecea; color: var(--rust); }
+  .countdown {
+    font-size: 0.82rem; color: var(--muted);
+    margin-top: 0.3rem;
+  }
+  .countdown strong { color: var(--ink); }
+
+  /* SUCCESS SCREEN */
+  .success-screen {
+    display: none;
+    text-align: center;
+    padding: 3rem 2rem;
+  }
+  .success-seal {
+    width: 100px; height: 100px;
+    background: var(--rust); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; margin: 0 auto 1.5rem;
+    box-shadow: 0 6px 0 #5c2512;
+    animation: sealDrop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes sealDrop {
+    from { transform: scale(0) rotate(-30deg); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  .success-screen h2 {
+    font-family: 'Playfair Display', serif; font-size: 2rem;
+    margin-bottom: 0.75rem;
+  }
+  .success-screen p { color: var(--muted); max-width: 400px; margin: 0 auto 1.5rem; }
+  .capsule-id {
+    display: inline-block;
+    background: var(--parchment-2); border: 1px solid var(--border);
+    border-radius: 0.5rem; padding: 0.5rem 1.25rem;
+    font-family: monospace; font-size: 1rem; letter-spacing: 0.1em;
+    margin-bottom: 2rem; color: var(--ink);
+  }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* OPEN CAPSULE MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(26,18,9,0.6);
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem;
+    display: none;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 1.25rem; max-width: 560px; width: 100%;
+    max-height: 85vh; overflow-y: auto;
+    animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes modalIn { from { transform: scale(0.9); opacity: 0; } to { transform:none; opacity:1; } }
+  .modal-header {
+    background: var(--ink); color: var(--parchment);
+    padding: 1.5rem 2rem;
+    border-radius: 1.25rem 1.25rem 0 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h3 {
+    font-family: 'Playfair Display', serif; font-size: 1.3rem;
+  }
+  .modal-close {
+    background: none; border: none; color: rgba(250,246,239,0.6);
+    font-size: 1.5rem; cursor: pointer; line-height: 1;
+  }
+  .modal-close:hover { color: var(--parchment); }
+  .modal-body { padding: 2rem; }
+  .attachment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px,1fr)); gap: 0.75rem; margin-top: 1rem; }
+  .attachment-thumb {
+    aspect-ratio: 1; border-radius: 0.5rem;
+    background: var(--parchment-2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .attachment-thumb:hover { transform: scale(1.05); }
+
+  /* REMINDER BADGE */
+  .reminder-badge {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    background: var(--gold-pale); color: var(--gold);
+    border: 1px solid rgba(184,134,11,0.2);
+    border-radius: 2rem; padding: 0.2rem 0.75rem;
+    font-size: 0.78rem; font-weight: 500; margin-top: 0.4rem;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 300;
+    background: var(--ink); color: var(--parchment);
+    padding: 0.9rem 1.5rem; border-radius: 0.75rem;
+    font-size: 0.9rem; max-width: 320px;
+    transform: translateY(120%); opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+  }
+  .toast.show { transform: none; opacity: 1; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .hero { padding: 4rem 1.25rem 2rem; }
+    .form-body { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Chrono<span>box</span></div>
+  <div class="nav-links">
+    <button onclick="showView('home')">Home</button>
+    <button onclick="showView('capsules')">My Capsules</button>
+    <button class="primary" onclick="showView('create')">+ New Capsule</button>
+  </div>
+</nav>
+
+<!-- HOME VIEW -->
+<div id="view-home" class="view active">
+  <div class="hero">
+    <div class="wax-seal">✉</div>
+    <div class="hero-eyebrow">Seal your memories in time</div>
+    <h1>A letter to your<br><em>future self</em></h1>
+    <p>Create a digital time capsule with messages, photos, videos, and files. Locked until the moment you choose — with a reminder so you never forget.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="showView('create')">&#x2B; Create a Capsule</button>
+      <button class="btn-secondary" onclick="showView('capsules')">&#x1F4E6; View My Capsules</button>
+    </div>
+  </div>
+
+  <section>
+    <div class="section-title">How it works</div>
+    <div class="divider"></div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">✍️</div>
+        <h3>Write your message</h3>
+        <p>Pour your heart out — letters, thoughts, dreams. Write to your future self or anyone you love.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🖼️</div>
+        <h3>Add photos & files</h3>
+        <p>Attach photos, videos, documents, voice notes — anything that captures this moment in time.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3>Seal with a date</h3>
+        <p>Set the exact moment your capsule unlocks. It's completely sealed and unreadable until then.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔔</div>
+        <h3>Get reminded</h3>
+        <p>Set reminders so you (and your recipients) get notified when the capsule is ready to open.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- CREATE VIEW -->
+<div id="view-create" class="view">
+  <section style="max-width:740px;">
+    <div class="section-title">Seal a new capsule</div>
+    <div class="section-sub">Fill each step carefully — once sealed, it cannot be changed.</div>
+    <div class="divider"></div>
+
+    <div class="form-card" id="create-form-card">
+      <div class="form-header">
+        <div class="form-header-seal">✉</div>
+        <div>
+          <h2>New Time Capsule</h2>
+          <p>Step <span id="step-num">1</span> of 4</p>
+        </div>
+      </div>
+
+      <div class="form-body">
+        <!-- Step indicator -->
+        <div class="step-indicator">
+          <div class="step-dot active" id="sdot-1">1</div>
+          <div class="step-line"></div>
+          <div class="step-dot" id="sdot-2">2</div>
+          <div class="step-line"></div>
+          <div class="step-dot" id="sdot-3">3</div>
+          <div class="step-line"></div>
+          <div class="step-dot" id="sdot-4">4</div>
+        </div>
+
+        <!-- Step 1: Basics -->
+        <div class="form-step active" id="step-1">
+          <label for="capsule-title">Capsule name</label>
+          <input type="text" id="capsule-title" placeholder="e.g. Letter to myself at 40, Our wedding memories…">
+
+          <label>Open date & time</label>
+          <div class="input-row">
+            <div>
+              <input type="date" id="open-date" min="">
+            </div>
+            <div>
+              <input type="time" id="open-time" value="09:00">
+            </div>
+          </div>
+          <div style="font-size:0.82rem; color:var(--muted); margin-top:0.4rem;">
+            &#128274; The capsule will be locked until this exact moment.
+          </div>
+
+          <label for="capsule-from">From (your name)</label>
+          <input type="text" id="capsule-from" placeholder="Your name or handle">
+        </div>
+
+        <!-- Step 2: Message & Files -->
+        <div class="form-step" id="step-2">
+          <label for="capsule-message">Your message</label>
+          <textarea id="capsule-message" placeholder="Dear future me… Write whatever you want to preserve from this moment. Your hopes, fears, dreams, what's happening in your life right now…"></textarea>
+
+          <label>Attachments <span style="color:var(--muted); font-weight:400;">(photos, videos, files)</span></label>
+          <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <input type="file" id="file-input" multiple style="display:none" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt">
+            <div class="drop-zone-icon">📎</div>
+            <p><strong>Click to upload</strong> or drag & drop here</p>
+            <p style="margin-top:0.25rem; font-size:0.8rem;">Images, videos, audio, PDFs, documents — up to 50MB each</p>
+          </div>
+          <div class="file-list" id="file-list"></div>
+        </div>
+
+        <!-- Step 3: Recipients & Reminders -->
+        <div class="form-step" id="step-3">
+          <label>Who can open this capsule?</label>
+          <div class="tag-input-wrap">
+            <input type="email" id="recipient-input" placeholder="Enter email address">
+            <button onclick="addRecipient()">Add</button>
+          </div>
+          <div class="tags-list" id="tags-list">
+            <div style="font-size:0.82rem; color:var(--muted); padding:0.5rem 0;">No recipients added yet — just you.</div>
+          </div>
+
+          <label style="margin-top:1.5rem;">Reminder schedule</label>
+          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:0.75rem;">Send email reminders so no one forgets when the capsule opens.</div>
+          <div class="reminder-options">
+            <label class="reminder-opt selected" id="rem-1week">
+              <input type="checkbox" value="1week" checked>
+              <span>📅</span>
+              <p>1 week before</p>
+            </label>
+            <label class="reminder-opt" id="rem-1day">
+              <input type="checkbox" value="1day">
+              <span>⏰</span>
+              <p>1 day before</p>
+            </label>
+            <label class="reminder-opt" id="rem-day">
+              <input type="checkbox" value="day">
+              <span>🎉</span>
+              <p>Opening day</p>
+            </label>
+            <label class="reminder-opt" id="rem-none">
+              <input type="checkbox" value="none">
+              <span>🔕</span>
+              <p>No reminders</p>
+            </label>
+          </div>
+
+          <label for="notif-email" style="margin-top:1.25rem;">Your email (for reminders)</label>
+          <input type="email" id="notif-email" placeholder="you@example.com">
+        </div>
+
+        <!-- Step 4: Review & Seal -->
+        <div class="form-step" id="step-4">
+          <div style="text-align:center; margin-bottom:1.5rem;">
+            <div style="font-size:3rem; margin-bottom:0.5rem;">🔒</div>
+            <div style="font-family:'Playfair Display',serif; font-size:1.2rem;">Review before sealing</div>
+            <div style="font-size:0.85rem; color:var(--muted); margin-top:0.25rem;">Once sealed, your capsule cannot be edited.</div>
+          </div>
+
+          <div class="preview-card">
+            <div class="preview-row">
+              <span>Capsule name</span>
+              <span id="preview-title">—</span>
+            </div>
+            <div class="preview-row">
+              <span>From</span>
+              <span id="preview-from">—</span>
+            </div>
+            <div class="preview-row">
+              <span>Opens on</span>
+              <span id="preview-date">—</span>
+            </div>
+            <div class="preview-row">
+              <span>Recipients</span>
+              <span id="preview-recipients">Just you</span>
+            </div>
+            <div class="preview-row">
+              <span>Attachments</span>
+              <span id="preview-files">None</span>
+            </div>
+            <div class="preview-row">
+              <span>Reminders</span>
+              <span id="preview-reminders">1 week before</span>
+            </div>
+          </div>
+          <div class="preview-message" id="preview-message">Your message will appear here…</div>
+        </div>
+
+        <!-- Nav buttons -->
+        <div class="form-nav">
+          <button class="btn-back" id="btn-back" onclick="prevStep()" style="visibility:hidden;">&#8592; Back</button>
+          <button class="btn-next" id="btn-next" onclick="nextStep()">Continue &#8594;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUCCESS STATE -->
+    <div class="success-screen" id="success-screen">
+      <div class="success-seal">🔒</div>
+      <h2>Your capsule is sealed!</h2>
+      <p>It's safely locked away and will be revealed on the date you chose. A reminder email will be sent.</p>
+      <div class="capsule-id" id="success-id">CHRONO-XXXX</div>
+      <br>
+      <button class="btn-primary" onclick="showView('capsules')" style="margin:0 auto;">&#x1F4E6; View my capsules</button>
+      <br><br>
+      <button class="btn-secondary" onclick="resetForm()" style="margin:0 auto;">+ Create another</button>
+    </div>
+  </section>
+</div>
+
+<!-- CAPSULES VIEW -->
+<div id="view-capsules" class="view">
+  <section>
+    <div class="section-title">My capsules</div>
+    <div class="section-sub">Click on an unlocked capsule to open it.</div>
+    <div class="divider"></div>
+    <div class="capsules-grid" id="capsules-grid">
+      <!-- populated by JS -->
+    </div>
+  </section>
+</div>
+
+<!-- MODAL: Open Capsule -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Time Capsule</h3>
+      <button class="modal-close" onclick="closeModalDirect()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:0.82rem; color:var(--muted); margin-bottom:1rem;" id="modal-meta"></div>
+      <div style="font-weight:500; margin-bottom:0.4rem; font-size:0.88rem;">Message</div>
+      <div style="background:var(--parchment-2); border:1px solid var(--border); border-radius:0.75rem; padding:1rem; font-size:0.92rem; line-height:1.7; font-style:italic; color:var(--muted);" id="modal-message"></div>
+      <div id="modal-attachments-section" style="display:none; margin-top:1.5rem;">
+        <div style="font-weight:500; margin-bottom:0.4rem; font-size:0.88rem;">Attachments</div>
+        <div class="attachment-grid" id="modal-attachments"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+let currentStep = 1;
+const totalSteps = 4;
+let uploadedFiles = [];
+let recipients = [];
+let capsules = [];
+
+// ─── INIT ───────────────────────────────────────────────────────
+(function init() {
+  const today = new Date();
+  today.setDate(today.getDate() + 1);
+  document.getElementById('open-date').min = today.toISOString().split('T')[0];
+  document.getElementById('open-date').value = '';
+
+  // seed demo capsules
+  const now = Date.now();
+  capsules = [
+    {
+      id: 'CHRONO-2091',
+      title: 'Letter to my 40-year-old self',
+      from: 'Priya',
+      message: 'Dear Priya, I am writing this on a rainy Tuesday, not sure what lies ahead but full of hope. I hope you got the promotion, finished that novel, and learned to cook something other than pasta. Remember how nervous you were starting that new job? Look how far you have come.',
+      openDate: now + 3 * 24 * 60 * 60 * 1000,
+      recipients: ['mom@email.com'],
+      files: ['family.jpg', 'voice_note.mp3'],
+      reminders: ['1 week before', 'Opening day'],
+      sealed: true
+    },
+    {
+      id: 'CHRONO-1847',
+      title: 'Our wedding memories',
+      from: 'Arjun & Nisha',
+      message: 'To our future family — we sealed this on our wedding day. The flowers were marigold, the music was off-key but beautiful, and we danced until our feet gave up.',
+      openDate: now - 5 * 24 * 60 * 60 * 1000,
+      recipients: ['family@home.com', 'friends@group.net'],
+      files: ['photo1.jpg', 'photo2.jpg', 'vows.pdf'],
+      reminders: ['1 week before'],
+      sealed: false
+    },
+    {
+      id: 'CHRONO-3302',
+      title: 'Goals for next year',
+      from: 'Me',
+      message: 'By the time you read this, I hope you have run that 10K, read 20 books, and spent more time offline. Did you finally delete that app?',
+      openDate: now + 280 * 24 * 60 * 60 * 1000,
+      recipients: [],
+      files: [],
+      reminders: ['1 day before', 'Opening day'],
+      sealed: true
+    }
+  ];
+  renderCapsules();
+})();
+
+// ─── VIEWS ───────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── STEPS ────────────────────────────────────────────────────────
+function updateStepUI() {
+  document.getElementById('step-num').textContent = currentStep;
+  for (let i = 1; i <= totalSteps; i++) {
+    const dot = document.getElementById('sdot-' + i);
+    dot.classList.remove('active', 'done');
+    if (i < currentStep) dot.classList.add('done'), dot.textContent = '✓';
+    else if (i === currentStep) dot.classList.add('active'), dot.textContent = i;
+    else dot.textContent = i;
+  }
+  document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + currentStep).classList.add('active');
+  document.getElementById('btn-back').style.visibility = currentStep > 1 ? 'visible' : 'hidden';
+  const nextBtn = document.getElementById('btn-next');
+  if (currentStep === totalSteps) {
+    nextBtn.textContent = '🔒 Seal Capsule';
+    nextBtn.className = 'btn-seal';
+  } else {
+    nextBtn.textContent = 'Continue →';
+    nextBtn.className = 'btn-next';
+  }
+}
+
+function nextStep() {
+  if (!validateStep()) return;
+  if (currentStep === totalSteps) { sealCapsule(); return; }
+  if (currentStep === totalSteps - 1) populatePreview();
+  currentStep++;
+  updateStepUI();
+}
+
+function prevStep() {
+  if (currentStep > 1) { currentStep--; updateStepUI(); }
+}
+
+function validateStep() {
+  if (currentStep === 1) {
+    if (!document.getElementById('capsule-title').value.trim()) { showToast('Please give your capsule a name.'); return false; }
+    if (!document.getElementById('open-date').value) { showToast('Please choose an opening date.'); return false; }
+    const chosen = new Date(document.getElementById('open-date').value + 'T' + (document.getElementById('open-time').value || '00:00'));
+    if (chosen <= new Date()) { showToast('Opening date must be in the future.'); return false; }
+    if (!document.getElementById('capsule-from').value.trim()) { showToast('Please enter your name.'); return false; }
+  }
+  if (currentStep === 2) {
+    if (!document.getElementById('capsule-message').value.trim() && uploadedFiles.length === 0) {
+      showToast('Please add a message or at least one attachment.'); return false;
+    }
+  }
+  return true;
+}
+
+function populatePreview() {
+  const dateVal = document.getElementById('open-date').value;
+  const timeVal = document.getElementById('open-time').value || '09:00';
+  const dt = new Date(dateVal + 'T' + timeVal);
+  document.getElementById('preview-title').textContent = document.getElementById('capsule-title').value || '—';
+  document.getElementById('preview-from').textContent = document.getElementById('capsule-from').value || '—';
+  document.getElementById('preview-date').textContent = dt.toLocaleDateString('en-IN', { weekday:'short', year:'numeric', month:'long', day:'numeric' }) + ' at ' + dt.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('preview-recipients').textContent = recipients.length ? recipients.join(', ') : 'Just you';
+  document.getElementById('preview-files').textContent = uploadedFiles.length ? uploadedFiles.map(f => f.name).join(', ') : 'None';
+  const remSelected = [...document.querySelectorAll('.reminder-opt input:checked')].map(i => i.value);
+  document.getElementById('preview-reminders').textContent = remSelected.includes('none') ? 'None' : remSelected.map(r => ({ '1week':'1 week before', '1day':'1 day before', 'day':'Opening day' }[r])).join(', ') || 'None';
+  const msg = document.getElementById('capsule-message').value;
+  document.getElementById('preview-message').textContent = msg || '(No message)';
+}
+
+function sealCapsule() {
+  const dateVal = document.getElementById('open-date').value;
+  const timeVal = document.getElementById('open-time').value || '09:00';
+  const dt = new Date(dateVal + 'T' + timeVal);
+  const remSelected = [...document.querySelectorAll('.reminder-opt input:checked')].map(i => i.value);
+  const id = 'CHRONO-' + Math.floor(1000 + Math.random() * 9000);
+  capsules.unshift({
+    id, sealed: true,
+    title: document.getElementById('capsule-title').value,
+    from: document.getElementById('capsule-from').value,
+    message: document.getElementById('capsule-message').value,
+    openDate: dt.getTime(),
+    recipients: [...recipients],
+    files: uploadedFiles.map(f => f.name),
+    reminders: remSelected.filter(r => r !== 'none').map(r => ({ '1week':'1 week before', '1day':'1 day before', 'day':'Opening day' }[r]))
+  });
+  renderCapsules();
+  document.getElementById('success-id').textContent = id;
+  document.getElementById('create-form-card').style.display = 'none';
+  document.getElementById('success-screen').style.display = 'block';
+}
+
+function resetForm() {
+  currentStep = 1;
+  uploadedFiles = [];
+  recipients = [];
+  document.getElementById('capsule-title').value = '';
+  document.getElementById('open-date').value = '';
+  document.getElementById('open-time').value = '09:00';
+  document.getElementById('capsule-from').value = '';
+  document.getElementById('capsule-message').value = '';
+  document.getElementById('notif-email').value = '';
+  document.getElementById('file-list').innerHTML = '';
+  document.getElementById('tags-list').innerHTML = '<div style="font-size:0.82rem; color:var(--muted); padding:0.5rem 0;">No recipients added yet — just you.</div>';
+  document.querySelector('#rem-1week input').checked = true;
+  document.getElementById('rem-1week').classList.add('selected');
+  ['rem-1day','rem-day','rem-none'].forEach(id => {
+    document.querySelector('#' + id + ' input').checked = false;
+    document.getElementById(id).classList.remove('selected');
+  });
+  document.getElementById('create-form-card').style.display = 'block';
+  document.getElementById('success-screen').style.display = 'none';
+  updateStepUI();
+}
+
+// ─── FILES ────────────────────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change', function() {
+  [...this.files].forEach(f => addFile(f));
+  this.value = '';
+});
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragging'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragging'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('dragging');
+  [...e.dataTransfer.files].forEach(f => addFile(f));
+});
+
+function getFileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (['jpg','jpeg','png','gif','webp','svg'].includes(ext)) return '🖼️';
+  if (['mp4','mov','avi','webm'].includes(ext)) return '🎬';
+  if (['mp3','wav','ogg','m4a'].includes(ext)) return '🎵';
+  if (['pdf'].includes(ext)) return '📄';
+  if (['doc','docx'].includes(ext)) return '📝';
+  return '📎';
+}
+
+function addFile(file) {
+  if (uploadedFiles.find(f => f.name === file.name)) return;
+  uploadedFiles.push(file);
+  const list = document.getElementById('file-list');
+  const chip = document.createElement('div');
+  chip.className = 'file-chip'; chip.dataset.name = file.name;
+  chip.innerHTML = `${getFileIcon(file.name)} ${file.name} <button class="file-chip-remove" onclick="removeFile('${file.name}')">×</button>`;
+  list.appendChild(chip);
+}
+
+function removeFile(name) {
+  uploadedFiles = uploadedFiles.filter(f => f.name !== name);
+  const chip = document.querySelector(`.file-chip[data-name="${name}"]`);
+  if (chip) chip.remove();
+}
+
+// ─── RECIPIENTS ───────────────────────────────────────────────────
+document.getElementById('recipient-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addRecipient(); }
+});
+
+function addRecipient() {
+  const input = document.getElementById('recipient-input');
+  const email = input.value.trim();
+  if (!email || !email.includes('@')) { showToast('Please enter a valid email address.'); return; }
+  if (recipients.includes(email)) { showToast('That email is already added.'); return; }
+  recipients.push(email);
+  input.value = '';
+  renderTags();
+}
+
+function removeRecipient(email) {
+  recipients = recipients.filter(e => e !== email);
+  renderTags();
+}
+
+function renderTags() {
+  const list = document.getElementById('tags-list');
+  if (!recipients.length) {
+    list.innerHTML = '<div style="font-size:0.82rem; color:var(--muted); padding:0.5rem 0;">No recipients added yet — just you.</div>';
+    return;
+  }
+  list.innerHTML = recipients.map(e => `<div class="tag">✉ ${e} <button onclick="removeRecipient('${e}')">×</button></div>`).join('');
+}
+
+// ─── REMINDER TOGGLES ─────────────────────────────────────────────
+document.querySelectorAll('.reminder-opt').forEach(opt => {
+  opt.addEventListener('click', function() {
+    const inp = this.querySelector('input');
+    inp.checked = !inp.checked;
+    this.classList.toggle('selected', inp.checked);
+    if (this.id === 'rem-none' && inp.checked) {
+      ['rem-1week','rem-1day','rem-day'].forEach(id => {
+        document.querySelector('#' + id + ' input').checked = false;
+        document.getElementById(id).classList.remove('selected');
+      });
+    } else if (this.id !== 'rem-none' && inp.checked) {
+      document.querySelector('#rem-none input').checked = false;
+      document.getElementById('rem-none').classList.remove('selected');
+    }
+  });
+});
+
+// ─── CAPSULES LIST ────────────────────────────────────────────────
+function renderCapsules() {
+  const grid = document.getElementById('capsules-grid');
+  if (!capsules.length) {
+    grid.innerHTML = '<div style="text-align:center; padding:4rem 1rem; color:var(--muted);">No capsules yet. <a href="#" onclick="showView(\'create\')" style="color:var(--gold);">Create your first one →</a></div>';
+    return;
+  }
+  grid.innerHTML = capsules.map(c => {
+    const now = Date.now();
+    const isOpen = c.openDate <= now;
+    const daysLeft = Math.ceil((c.openDate - now) / 86400000);
+    const openDate = new Date(c.openDate);
+    const dateStr = openDate.toLocaleDateString('en-IN', { year:'numeric', month:'short', day:'numeric' });
+    const timeStr = openDate.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+    let statusClass = 'status-locked', statusText = 'Sealed';
+    if (isOpen) { statusClass = 'status-open'; statusText = 'Open'; }
+    else if (daysLeft <= 7) { statusClass = 'status-soon'; statusText = 'Opening soon'; }
+    const icon = isOpen ? '📬' : '🔒';
+    const iconClass = isOpen ? 'open' : 'locked';
+    const reminderBadge = c.reminders && c.reminders.length && !isOpen
+      ? `<div class="reminder-badge">🔔 Reminder: ${c.reminders[0]}</div>` : '';
+    const countdown = !isOpen
+      ? `<div class="countdown"><strong>${daysLeft}</strong> day${daysLeft !== 1 ? 's' : ''} to go · Opens ${dateStr} at ${timeStr}</div>` : '';
+    return `
+      <div class="capsule-card" onclick="${isOpen ? `openCapsule('${c.id}')` : ''}" style="${isOpen ? 'cursor:pointer;' : ''}">
+        <div class="capsule-icon ${iconClass}">${icon}</div>
+        <div class="capsule-info">
+          <h3>${c.title}</h3>
+          <div class="meta">From ${c.from} · ${c.recipients.length ? c.recipients.length + ' recipient(s)' : 'Private'} · ${c.files.length ? c.files.length + ' file(s)' : 'No files'}</div>
+          ${countdown}
+          ${reminderBadge}
+        </div>
+        <div>
+          <div class="capsule-status ${statusClass}">${statusText}</div>
+          ${isOpen ? '<div style="font-size:0.78rem; color:var(--muted); margin-top:0.3rem; text-align:center;">Click to open</div>' : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openCapsule(id) {
+  const c = capsules.find(x => x.id === id);
+  if (!c) return;
+  const dt = new Date(c.openDate);
+  document.getElementById('modal-title').textContent = c.title;
+  document.getElementById('modal-meta').textContent = `From ${c.from} · Sealed until ${dt.toLocaleDateString('en-IN', { year:'numeric', month:'long', day:'numeric' })} · Capsule ${c.id}`;
+  document.getElementById('modal-message').textContent = c.message || '(No message was added.)';
+  const attSection = document.getElementById('modal-attachments-section');
+  const attGrid = document.getElementById('modal-attachments');
+  if (c.files.length) {
+    attSection.style.display = 'block';
+    attGrid.innerHTML = c.files.map(f => `<div class="attachment-thumb" title="${f}">${getFileIcon(f)}<div style="font-size:0.65rem; color:var(--muted); margin-top:0.2rem; word-break:break-all; text-align:center;">${f}</div></div>`).join('');
+  } else {
+    attSection.style.display = 'none';
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
